@@ -10,7 +10,7 @@
 <script>
 /* Yangi versiya chiqqan bo'lsa — eski (keshdagi) sahifa o'zini avtomatik yangilaydi */
 (function(){
-  var BUILD = "1b8655f5fa";
+  var BUILD = "e5e0dc0c29";
   try {
     fetch("version.txt?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
       v = (v || "").trim();
@@ -512,8 +512,22 @@ function mainAction(){
   const top = stack[stack.length - 1];
   if (top === "cart"){
     if (totals().sub < DATA.min_order){ toast(`Minimal buyurtma — ${fmt(DATA.min_order)}`); haptic("heavy"); return; }
+    if (viaMenuButton() && cartToBot()) return;
     go("checkout");
   } else if (top === "checkout") submitOrder();
+}
+
+/* Ko'k "Menu" tugmasidan ochilganda: savat chatga havola orqali o'tadi, bot qolganini chatda so'raydi */
+function cartToBot(){
+  const idx = Object.fromEntries(DATA.items.map((it, k) => [it.id, k]));
+  const arg = "c_" + Object.entries(cart).filter(([id, q]) => q > 0 && id in idx).map(([id, q]) => `${idx[id]}-${q}`).join("_");
+  if (arg.length > 64) return false;   // juda ko'p taom — oddiy forma orqali
+  saveHistory(totals());
+  cart = {}; save(); updateCount(false);
+  haptic("light");
+  tg.openTelegramLink(`https://t.me/${DATA.bot}?start=${arg}`);
+  setTimeout(() => tg.close(), 300);
+  return true;
 }
 
 /* ---- forma */
