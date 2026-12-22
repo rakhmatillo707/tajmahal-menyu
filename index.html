@@ -10,7 +10,7 @@
 <script>
 /* Yangi versiya chiqqan bo'lsa — eski (keshdagi) sahifa o'zini avtomatik yangilaydi */
 (function(){
-  var BUILD = "01e68e6785";
+  var BUILD = "d9e68be500";
   try {
     fetch("version.txt?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
       v = (v || "").trim();
@@ -490,7 +490,9 @@ function decCart(id){
 }
 
 /* ---------------- tugmalar va yuborish */
-const viaMenuButton = () => !!(inTg && tg.initDataUnsafe && tg.initDataUnsafe.query_id);
+// Pastdagi "Menyuni ochish" (KeyboardButton) dan ochilganda initData bo'sh bo'ladi va sendData ishlaydi.
+// Ko'k Menu, profil/qidiruvdagi "Open" (Main Mini App) va boshqa yo'llarda initData bor — sendData ishlamaydi.
+const viaMenuButton = () => !!(inTg && (tg.initData || (tg.initDataUnsafe && tg.initDataUnsafe.query_id)));
 const PKEY = "tm_profile", QKEY = "tm_pending";
 function profile(){ try { return JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { return {}; } }
 function syncButtons(){
