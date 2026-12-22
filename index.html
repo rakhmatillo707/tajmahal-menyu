@@ -10,7 +10,7 @@
 <script>
 /* Yangi versiya chiqqan bo'lsa — eski (keshdagi) sahifa o'zini avtomatik yangilaydi */
 (function(){
-  var BUILD = "e5e0dc0c29";
+  var BUILD = "3a226a2624";
   try {
     fetch("version.txt?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
       v = (v || "").trim();
@@ -512,22 +512,8 @@ function mainAction(){
   const top = stack[stack.length - 1];
   if (top === "cart"){
     if (totals().sub < DATA.min_order){ toast(`Minimal buyurtma — ${fmt(DATA.min_order)}`); haptic("heavy"); return; }
-    if (viaMenuButton() && cartToBot()) return;
     go("checkout");
   } else if (top === "checkout") submitOrder();
-}
-
-/* Ko'k "Menu" tugmasidan ochilganda: savat chatga havola orqali o'tadi, bot qolganini chatda so'raydi */
-function cartToBot(){
-  const idx = Object.fromEntries(DATA.items.map((it, k) => [it.id, k]));
-  const arg = "c_" + Object.entries(cart).filter(([id, q]) => q > 0 && id in idx).map(([id, q]) => `${idx[id]}-${q}`).join("_");
-  if (arg.length > 64) return false;   // juda ko'p taom — oddiy forma orqali
-  saveHistory(totals());
-  cart = {}; save(); updateCount(false);
-  haptic("light");
-  tg.openTelegramLink(`https://t.me/${DATA.bot}?start=${arg}`);
-  setTimeout(() => tg.close(), 300);
-  return true;
 }
 
 /* ---- forma */
@@ -575,25 +561,38 @@ function submitOrder(){
   localStorage.setItem(PKEY, JSON.stringify({name: c.name, phone: $("#f-phone").value, address: c.address, house: c.house}));
   const payload = JSON.stringify({cart, c});
   if (viaMenuButton()){
-    // Ko'k "Menyu" tugmasidan ochilganda Telegram ma'lumot yuborishga ruxsat bermaydi
+    // Ko'k "Menu" tugmasidan ochilganda Telegram to'g'ridan-to'g'ri yuborishga ruxsat bermaydi:
+    // buyurtma saqlanadi, chatda bot bitta "✅ Tasdiqlash" tugmasini beradi va u bosilganda yuboriladi.
     localStorage.setItem(QKEY, payload);
-    sheetId = "pending";
-    $("#sheet").innerHTML = `<div class="grab"></div><div class="in" style="text-align:center;padding:10px 22px 6px">
-      <div style="font-size:54px">📨</div><h3>Yana bir qadam!</h3>
-      <p>Buyurtmangiz tayyor. Uni yuborish uchun chat pastidagi <b>«Menyuni ochish»</b> tugmasini bosing — u yerda bitta tugma bilan yuborasiz.</p>
-      <button class="addb shine" onclick="tg.close()">Tushunarli</button></div>`;
-    openSheet(); return;
+    try { tg.CloudStorage.setItem(QKEY, payload); } catch (e) {}
+    haptic("light");
+    setTimeout(() => { tg.openTelegramLink(`https://t.me/${DATA.bot}?start=send`); setTimeout(() => tg.close(), 400); }, 250);
+    return;
   }
   sendOrder(payload, t);
 }
 function sendOrder(payload, t){
   try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
   saveHistory(t); localStorage.removeItem(QKEY);
+  try { tg.CloudStorage.removeItem(QKEY); } catch (e) {}
   cart = {}; save();
   if (inTg) tg.sendData(payload); else alert("Telegram ichida botga yuboriladi:\n" + payload);
 }
+/* Chatdagi "✅ Buyurtmani tasdiqlash" tugmasidan ochilganda — saqlangan buyurtma darhol yuboriladi */
+function autoSend(){
+  const go = raw => {
+    let p; try { p = JSON.parse(raw || "null"); } catch (e) {}
+    if (!p || !p.cart || !p.c){ toast("Buyurtma topilmadi — qaytadan tanlang"); return; }
+    cart = p.cart; save(); updateCount(false);
+    sendOrder(JSON.stringify(p), totals());
+  };
+  const local = localStorage.getItem(QKEY);
+  if (local) return go(local);
+  try { tg.CloudStorage.getItem(QKEY, (err, v) => go(err ? null : v)); } catch (e) { go(null); }
+}
 function checkPending(){
   if (!inTg || viaMenuButton()) return;
+  if (new URLSearchParams(location.search).get("send") === "1") return autoSend();
   let p; try { p = JSON.parse(localStorage.getItem(QKEY) || "null"); } catch (e) {}
   if (!p || !p.cart) return;
   cart = p.cart; save(); updateCount(false);
