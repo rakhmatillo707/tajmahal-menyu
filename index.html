@@ -10,7 +10,7 @@
 <script>
 /* Yangi versiya chiqqan bo'lsa — eski (keshdagi) sahifa o'zini avtomatik yangilaydi */
 (function(){
-  var BUILD = "d9e68be500";
+  var BUILD = "8804d7cde1";
   try {
     fetch("version.txt?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
       v = (v || "").trim();
@@ -232,6 +232,8 @@ header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px
 .ph-in input{border:0;background:none;padding:14px 0;box-shadow:none!important}
 .fl.err input,.fl.err .ph-in{border-color:var(--ruby);animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.geo{width:100%;min-height:48px;margin:0 0 16px;border-radius:14px;border:1px dashed var(--gold-d);background:rgba(233,196,106,.06);color:var(--cream);font-weight:600;font-size:14px}
+.geo i{color:var(--muted);font-style:normal;font-weight:500}.geo.ok{border-style:solid;border-color:#3fae7a;color:#9be3bf}.geo:disabled{opacity:.7}
 .pay-opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--gold)}
 .pay-opt .pi{font-size:26px}.pay-opt b{display:block}.pay-opt small{color:var(--muted);font-size:12.5px}
 .pay-opt .ck{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--goldgrad);color:#2a1c04;display:grid;place-items:center;font-weight:800}
@@ -519,6 +521,7 @@ function mainAction(){
 }
 
 /* ---- forma */
+let geo = null;
 function renderCheckout(){
   const pr = profile(), u = inTg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   const t = totals();
@@ -530,6 +533,7 @@ function renderCheckout(){
     <label class="fl"><span>🏘 Yashash manzili</span><input id="f-addr" placeholder="Shahar/tuman, mahalla, ko'cha" value="${v("address")}"></label>
     <label class="fl"><span>🏠 Aniq joyi</span><input id="f-house" placeholder="Uy, podyezd, qavat, xonadon" value="${v("house")}"></label>
     <label class="fl"><span>📌 Mo'ljal yoki izoh <i>(ixtiyoriy)</i></span><textarea id="f-note" rows="2" placeholder="Masalan: maktab yonida, domofon 34"></textarea></label>
+    <button type="button" class="geo" id="geoBtn" onclick="getGeo()"></button>
     <div class="fl"><span>💳 To'lov turi</span>
       <div class="pay-opt on"><div class="pi">💵</div><div><b>Naqd pul</b><small>Buyurtma yetib kelganda kuryerga to'lanadi</small></div><div class="ck">✓</div></div></div>
     <div class="sum"><div><span>Taomlar (${count()} ta)</span><span>${fmt(t.sub)}</span></div>
@@ -537,12 +541,42 @@ function renderCheckout(){
       <div class="tot"><span>Jami</span><span>${fmt(t.tot)}</span></div></div>
     <button type="submit" style="display:none"></button>
   </form>`;
+  markGeo();
 }
 function maskPhone(el){
   let d = el.value.replace(/\D/g, "");
   if (d.startsWith("998") && d.length > 9) d = d.slice(3);
   d = d.slice(0, 9);
   el.value = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(" ");
+}
+function markGeo(busy){
+  const b = $("#geoBtn"); if (!b) return;
+  b.disabled = !!busy; b.classList.toggle("ok", !!geo && !busy);
+  b.innerHTML = busy ? "⏳ Lokatsiya aniqlanmoqda…" : geo ? "✅ Lokatsiya qo'shildi <i>· yangilash</i>" : "📍 Lokatsiyamni qo'shish <i>(ixtiyoriy)</i>";
+}
+function getGeo(){
+  let over = false;
+  const end = (g, msg) => {
+    if (over) return; over = true; clearTimeout(tm);
+    if (g) geo = g;
+    markGeo();
+    if (g) haptic("light"); else toast(msg || "Lokatsiya aniqlanmadi — manzilni yozing");
+  };
+  const tm = setTimeout(() => end(null), 25000);   // Telegram javob bermasa ham tugma qotib qolmaydi
+  const browser = () => {
+    if (!navigator.geolocation) return end(null);
+    navigator.geolocation.getCurrentPosition(p => end({lat: p.coords.latitude, lon: p.coords.longitude}),
+      e => end(null, e.code === 1 ? "Lokatsiyaga ruxsat berilmadi — manzilni yozing" : ""), {timeout: 12000, enableHighAccuracy: true});
+  };
+  markGeo(true);
+  const LM = inTg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0") && tg.LocationManager;
+  if (!LM) return browser();
+  const ask = () => {
+    if (!LM.isLocationAvailable) return browser();
+    if (LM.isAccessRequested && !LM.isAccessGranted){ end(null, "Sozlamalardan lokatsiyaga ruxsat bering"); try { LM.openSettings(); } catch (e) {} return; }
+    try { LM.getLocation(l => l ? end({lat: l.latitude, lon: l.longitude}) : end(null)); } catch (e) { browser(); }
+  };
+  try { LM.isInited ? ask() : LM.init(ask); } catch (e) { browser(); }
 }
 function fieldErr(id, msg){
   const el = $("#" + id); el.closest(".fl").classList.add("err"); el.focus();
@@ -561,6 +595,7 @@ function submitOrder(){
   if (c.address.length < 4) return fieldErr("f-addr", "Yashash manzilingizni kiriting");
   if (!c.house) return fieldErr("f-house", "Uy / xonadon raqamini kiriting");
   localStorage.setItem(PKEY, JSON.stringify({name: c.name, phone: $("#f-phone").value, address: c.address, house: c.house}));
+  if (geo){ c.lat = +geo.lat.toFixed(6); c.lon = +geo.lon.toFixed(6); }
   const payload = JSON.stringify({cart, c});
   if (viaMenuButton()){
     // Ko'k "Menu" tugmasidan ochilganda Telegram to'g'ridan-to'g'ri yuborishga ruxsat bermaydi:
