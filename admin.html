@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>TajMahal — Rahbar paneli</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#041d15; --panel:#0a3226; --card:#0d3a2c; --line:rgba(233,196,106,.18);
+  --gold:#e9c46a; --cream:#faf3e2; --muted:#9fbcaf; --ruby:#e0566b; --green:#5fd39a;
+  --goldgrad:linear-gradient(135deg,#fff0b0 0%,#e9c46a 30%,#c4922f 62%,#f0cf73 100%);
+  --serif:"Playfair Display",Georgia,serif; --sans:"Montserrat",-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--cream);font-family:var(--sans);font-size:14px}
+button{font-family:inherit;cursor:pointer;color:inherit}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;
+  background:rgba(4,29,21,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header b{flex:1;font-family:var(--serif);font-size:19px;background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.refresh{border:1px solid var(--line);background:var(--panel);border-radius:999px;height:36px;padding:0 14px;font-weight:600}
+.refresh.spin span{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav{position:sticky;top:61px;z-index:19;display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button,.chips button{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;white-space:nowrap}
+nav button.on,.chips button.on{background:var(--goldgrad);color:#2a1c04;border-color:transparent}
+main{padding:14px 14px 40px;max-width:720px;margin:0 auto}
+.muted{color:var(--muted)}
+.upd{font-size:12px;color:var(--muted);margin:0 2px 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.tile .k{font-size:12px;color:var(--muted);margin-bottom:6px}
+.tile .v{font-size:20px;font-weight:800}
+.tile.wide{grid-column:1/-1}
+.tile.alert{border-color:rgba(224,86,107,.5)}
+.tile.tap{cursor:pointer}
+h3{font-size:15px;margin:18px 2px 10px}
+.list{display:flex;flex-direction:column;gap:8px}
+.ord{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.ord .main{flex:1;min-width:0}
+.ord .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.ord .sub{margin-top:4px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);margin-top:6px}
+.badge.new{border-color:rgba(224,86,107,.6);color:#ffb3bf}
+.badge.done{color:var(--green)}
+.badge.cancelled{color:var(--muted);text-decoration:line-through}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.staff{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.staff b{font-size:15px}
+.staff .s{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:13px}
+.search{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--cream);padding:0 14px;font:inherit;margin-bottom:12px;outline:none}
+.more{width:100%;margin-top:10px;height:42px;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.center{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:20px}
+.loader{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:spin 1s linear infinite}
+.btn{border:0;border-radius:12px;height:46px;padding:0 18px;background:var(--goldgrad);color:#2a1c04;font-weight:700;font-size:14px}
+/* buyurtma oynasi */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .box{background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;width:100%;max-width:720px;max-height:88vh;overflow:auto;padding:18px 16px 30px;animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-top:12px}
+.sec .t{font-size:12px;color:var(--muted);padding-top:10px}
+.tl{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tl:last-child{border-bottom:0}
+.close{float:right;border:1px solid var(--line);background:var(--panel);border-radius:999px;width:34px;height:34px}
+a{color:var(--gold)}
+</style>
+</head>
+<body>
+<header><b>👔 Rahbar paneli</b><button class="refresh" id="refresh"><span>🔄</span> Yangilash</button></header>
+<nav id="tabs"></nav>
+<main id="main"><div class="center"><div class="loader"></div><div class="muted">Ma'lumotlar yuklanmoqda...</div></div></main>
+<div class="sheet" id="sheet"><div class="box" id="box"></div></div>
+<script>
+const RELAY = {"brokers": ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/"], "topic": "6e6a211741c308a3fe2753c1b937f7cf", "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp1aJnnGzI2KFtfOZFPOvjtOBwyC2/RWtiLqrb+OoI/L/JxcOmhnTYIjoQi5sEfB8AU3RlzibfYmD2VSoiN4EaydL9ieB6SDmhi7V8F53euigbeK10igOZwY2x+AKODWuZU2SDKcMjy3PGFYfQyBcTlkmVXCE+u6BXzCLyDS7vOXxNEqTprP7pOWUt1yYf0Eff1WYKaHF/rfVm75jRxLNSjpxaME1/eRMKjUYf/VdfX9BLpcfrdvYpCj+IzpGhKQ66oecu76kUowcaYpV1FQP6Lcu4oyl0IB8zvlauWe2tp+kREBENfe+AgpUBhAHSIvawDNF58N8RwF917tIk9VAkQIDAQAB"};
+const tg = window.Telegram && Telegram.WebApp;
+try { tg.ready(); tg.expand(); tg.setHeaderColor("#041d15"); tg.setBackgroundColor("#041d15"); } catch (e) {}
+
+/* ---- relay: shifrlangan so'rov, shifrlangan javob (bot tomoni — relay.py) */
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
+const utf = s => new TextEncoder().encode(s);
+const cat = (...a) => { const r = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a){ r.set(x, i); i += x.length; } return r; };
+const mstr = s => { const b = utf(s); return cat([b.length >> 8, b.length & 255], b); };
+const b64 = u => btoa(String.fromCharCode(...u));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function mpkt(head, body = []){ let n = body.length; const l = []; do { let d = n % 128; n = Math.floor(n / 128); l.push(n ? d | 128 : d); } while (n); return cat([head], l, body); }
+async function seal(obj){
+  const S = crypto.subtle;
+  const pub = await S.importKey("spki", unb64(RELAY.key), {name: "RSA-OAEP", hash: "SHA-256"}, false, ["encrypt"]);
+  const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const aes = await S.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  return cat(new Uint8Array(await S.encrypt({name: "RSA-OAEP"}, pub, raw)), iv, new Uint8Array(await S.encrypt({name: "AES-GCM", iv}, aes, utf(JSON.stringify(obj)))));
+}
+function relaySend(blob, reply, wait = 30000){
+  return new Promise(res => {
+    const socks = new Set(); let over = false;
+    const end = v => { if (over) return; over = true; clearTimeout(tm); socks.forEach(w => { try { w.close(); } catch (e) {} }); res(v); };
+    const tm = setTimeout(() => end(null), wait);
+    const connect = url => {
+      if (over) return;
+      let w, iv, buf = new Uint8Array(0);
+      const again = () => { clearInterval(iv); socks.delete(w); if (!over) setTimeout(() => connect(url), 1500); };
+      try { w = new WebSocket(url, "mqtt"); } catch (e) { return; }
+      w.binaryType = "arraybuffer"; socks.add(w);
+      const slow = setTimeout(() => { try { w.close(); } catch (e) {} }, 9000);
+      w.onopen = () => w.send(mpkt(0x10, cat(mstr("MQTT"), [4, 2, 0, 60], mstr(hex(10)))));
+      w.onclose = () => { clearTimeout(slow); again(); };
+      w.onmessage = ev => {
+        buf = cat(buf, new Uint8Array(ev.data));
+        while (buf.length >= 2){
+          let n = 0, i = 1, m = 1, b;
+          do { if (i >= buf.length) return; b = buf[i++]; n += (b & 127) * m; m *= 128; } while (b & 128);
+          if (buf.length < i + n) return;
+          const kind = buf[0] >> 4, body = buf.slice(i, i + n); buf = buf.slice(i + n);
+          if (kind === 2){ if (body[1]) return w.close(); w.send(mpkt(0x82, cat([0, 1], mstr(RELAY.topic + "/" + reply), [0]))); }
+          else if (kind === 9){
+            clearTimeout(slow);
+            const pub = () => w.readyState === 1 && w.send(mpkt(0x30, cat(mstr(RELAY.topic), blob)));
+            pub(); iv = setInterval(pub, 4000);
+          }
+          else if (kind === 3){
+            try { const v = JSON.parse(new TextDecoder().decode(body.slice(2 + body[0] * 256 + body[1]))); if (v && v.e) end(v); } catch (e) {}  // faqat shifrlangan javob
+          }
+        }
+      };
+    };
+    RELAY.brokers.forEach(connect);
+  });
+}
+const auth = () => {
+  if (tg && tg.initData) return {init: tg.initData};
+  return {tok: new URLSearchParams(location.search).get("a") || ""};
+};
+async function ask(extra = {}){
+  const raw = crypto.getRandomValues(new Uint8Array(32)), reply = hex(16);
+  const z = typeof DecompressionStream !== "undefined";
+  const r = await relaySend(await seal({kind: "admin", rid: hex(16), reply, k: b64(raw), z, ...auth(), ...extra}), reply);
+  if (!r) return null;
+  const blob = unb64(r.e);
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  let out = new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: blob.slice(0, 12)}, key, blob.slice(12)));
+  if (r.z) out = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+  return JSON.parse(new TextDecoder().decode(out));
+}
+
+/* ---- yordamchilar */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const money = n => (n || 0).toLocaleString("ru-RU").replace(/,/g, " ") + " so'm";
+const parse = s => new Date(s.replace(" ", "T"));
+const dur = m => { m = Math.max(0, Math.round(m)); return m < 60 ? m + " daqiqa" : m < 1440 ? Math.floor(m / 60) + " soat " + (m % 60) + " daq" : Math.floor(m / 1440) + " kun"; };
+const short = s => { const d = parse(s); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + " " + s.slice(11, 16); };
+const haptic = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+
+let D = null, tab = "home", period = "today", shown = 30, query = "";
+const TABS = [["home", "🏠 Bosh"], ["act", "🔥 Faol"], ["all", "📋 Hammasi"], ["staff", "🙋 Xodimlar"], ["rep", "📊 Hisobot"]];
+const st = s => (D.statuses[s] || s);
+const ACTIVE = o => o.st !== "done" && o.st !== "cancelled";
+
+function drawTabs(){
+  const nAct = D ? D.orders.filter(ACTIVE).length : 0;
+  document.getElementById("tabs").innerHTML = TABS.map(([k, t]) =>
+    `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${t}${k === "act" && nAct ? " (" + nAct + ")" : ""}</button>`).join("");
+}
+document.getElementById("tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; shown = 30; haptic(); render(); scrollTo(0, 0); };
+
+function ordCard(o){
+  const who = o.by ? "🙋 " + esc(o.by) : (o.st === "new" ? "⏳ hali hech kim olmagan" : "");
+  return `<div class="ord" data-o="${o.id}"><div class="main">
+    <div class="top"><span>#${o.id} · ${esc(o.name)}</span><span>${money(o.total)}</span></div>
+    <div class="sub">${short(o.at)} · ${esc(o.addr)}${who ? " · " + who : ""}</div>
+    <span class="badge ${o.st}">${esc(st(o.st))}</span></div></div>`;
+}
+function chips(){
+  return `<div class="chips">${Object.entries(D.periods).map(([k, t]) => `<button class="${k === period ? "on" : ""}" data-p="${k}">${t}</button>`).join("")}</div>`;
+}
+
+function pageHome(){
+  const r = D.reports.today, act = D.orders.filter(ACTIVE), wait = act.filter(o => o.st === "new");
+  let old = "";
+  if (wait.length){
+    const w = wait.reduce((a, b) => a.id < b.id ? a : b);
+    old = `<div class="muted" style="margin-top:6px;font-size:12px">eng eskisi #${w.id}, ${dur((parse(D.now) - parse(w.at)) / 60000)} kutmoqda</div>`;
+  }
+  return `<h3 style="margin-top:0">Bugun</h3><div class="grid">
+    <div class="tile"><div class="k">🧾 Buyurtmalar</div><div class="v">${r.n}</div></div>
+    <div class="tile"><div class="k">💵 Tushum</div><div class="v">${money(r.sum)}</div></div>
+    <div class="tile tap" data-go="act"><div class="k">🔥 Faol</div><div class="v">${act.length}</div></div>
+    <div class="tile ${wait.length ? "alert" : ""} tap" data-go="act"><div class="k">⏳ Qabul qilinmagan</div><div class="v">${wait.length}</div>${old}</div>
+    <div class="tile"><div class="k">🏁 Yetkazilgan</div><div class="v">${r.done}</div></div>
+    <div class="tile"><div class="k">❌ Bekor qilingan</div><div class="v">${r.cancel}</div></div>
+  </div>
+  <h3>🔥 Faol buyurtmalar</h3>
+  <div class="list">${act.slice(0, 5).map(ordCard).join("") || '<div class="empty">Hozir faol buyurtma yo\'q.</div>'}</div>
+  ${act.length > 5 ? `<button class="more" data-go="act">Hammasini ko'rish (${act.length})</button>` : ""}`;
+}
+function pageList(active){
+  let list = active ? D.orders.filter(ACTIVE).sort((a, b) => (a.st !== "new") - (b.st !== "new") || a.id - b.id)
+                    : D.orders.slice().sort((a, b) => b.id - a.id);
+  if (!active && query){
+    const q = query.toLowerCase();
+    list = list.filter(o => ("#" + o.id + " " + o.name + " " + o.phone + " " + o.addr + " " + o.by).toLowerCase().includes(q));
+  }
+  const head = active ? "" : `<input class="search" id="q" placeholder="🔎 Raqam, ism, telefon yoki manzil" value="${esc(query)}">`;
+  const note = !active && D.total_orders > D.orders.length ? `<div class="upd">Oxirgi ${D.orders.length} ta buyurtma ko'rsatilgan (jami ${D.total_orders})</div>` : "";
+  return head + note + `<div class="list">${list.slice(0, shown).map(ordCard).join("") || '<div class="empty">Buyurtma topilmadi.</div>'}</div>`
+    + (list.length > shown ? `<button class="more" id="more">Yana ko'rsatish (${list.length - shown})</button>` : "");
+}
+function pageStaff(){
+  const r = D.reports[period];
+  return chips() + `<div class="list">${r.staff.map(x => `<div class="staff"><b>👤 ${esc(x.name)}</b><div class="s">
+      <div>✅ Qabul qildi: <b>${x.took}</b></div><div>💵 ${money(x.sum)}</div>
+      <div>🏁 Yetkazdi: <b>${x.done}</b></div><div>❌ Bekor qildi: <b>${x.cancel}</b></div>
+      ${x.wait != null ? `<div style="grid-column:1/-1">⏱ O'rtacha qabul qilish vaqti: <b>${dur(x.wait)}</b></div>` : ""}
+    </div></div>`).join("") || '<div class="empty">Bu davrda hech kim buyurtma qabul qilmagan.</div>'}</div>
+    <div class="tile" style="margin-top:12px"><div class="k">⏳ Qabul qilinmay turgan</div><div class="v">${r.free}</div>
+    ${r.old ? `<div class="muted" style="font-size:12px;margin-top:6px">Kim olgani yozilmagan eski buyurtmalar: ${r.old}</div>` : ""}</div>`;
+}
+function pageReport(){
+  const r = D.reports[period];
+  return chips() + `<div class="grid">
+    <div class="tile"><div class="k">🧾 Buyurtmalar</div><div class="v">${r.n}</div></div>
+    <div class="tile"><div class="k">💵 Tushum</div><div class="v">${money(r.sum)}</div></div>
+    <div class="tile"><div class="k">🏁 Yetkazilgan</div><div class="v">${r.done}</div><div class="muted" style="font-size:12px;margin-top:4px">${money(r.done_sum)}</div></div>
+    <div class="tile"><div class="k">❌ Bekor qilingan</div><div class="v">${r.cancel}</div></div>
+    <div class="tile"><div class="k">🧮 O'rtacha buyurtma</div><div class="v">${money(r.n ? Math.round(r.sum / r.n) : 0)}</div></div>
+    <div class="tile"><div class="k">👥 Mijozlar</div><div class="v">${r.clients}</div></div>
+  </div>
+  <h3>🍽 Ko'p sotilgan taomlar</h3>
+  <div class="sec">${r.top.map(([n, q, s], i) => `<div class="row"><span>${i + 1}. ${esc(n)}</span><span class="muted">${q} ta · ${money(s)}</span></div>`).join("") || '<div class="empty">Bu davrda sotuv yo\'q.</div>'}</div>`;
+}
+function render(){
+  if (!D) return;
+  drawTabs();
+  const m = document.getElementById("main");
+  const upd = `<div class="upd">Yangilandi: ${D.now.slice(11, 16)}</div>`;
+  m.innerHTML = upd + ({home: pageHome, act: () => pageList(true), all: () => pageList(false), staff: pageStaff, rep: pageReport}[tab])();
+  const q = document.getElementById("q");
+  if (q) q.oninput = () => { query = q.value; shown = 30; const pos = q.selectionStart; render(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+document.getElementById("main").onclick = e => {
+  const o = e.target.closest("[data-o]"), g = e.target.closest("[data-go]"), p = e.target.closest("[data-p]");
+  if (o) return openOrder(+o.dataset.o);
+  if (g){ tab = g.dataset.go; haptic(); render(); return scrollTo(0, 0); }
+  if (p){ period = p.dataset.p; haptic(); return render(); }
+  if (e.target.id === "more"){ shown += 30; render(); }
+};
+
+function openOrder(id){
+  const o = D.orders.find(x => x.id === id); if (!o) return;
+  haptic();
+  let prev = null;
+  const tl = (o.ev.length ? o.ev : [[o.at + ":00", "new", "Mijoz"]]).map(([at, s, who]) => {
+    const t = parse(at), gap = prev ? ` <span class="muted">(+${dur((t - prev) / 60000)})</span>` : ""; prev = t;
+    return `<div class="tl">${short(at)} · ${esc(st(s))} — <b>${esc(who)}</b>${gap}</div>`;
+  }).join("") + (!o.ev.length && o.st !== "new" ? `<div class="tl">${esc(st(o.st))} — <span class="muted">vaqti yozilmagan (eski buyurtma)</span></div>` : "");
+  const user = o.user ? `<a href="https://t.me/${esc(o.user)}">@${esc(o.user)}</a>` : "";
+  const fin = o.st === "done" || o.st === "cancelled";
+  document.getElementById("box").innerHTML = `<button class="close" id="x">✕</button>
+    <h2>Buyurtma #${o.id}</h2><div class="muted">${esc(o.at)}</div>
+    <span class="badge ${o.st}">${esc(st(o.st))}</span>${o.by ? ` <span class="badge">🙋 ${esc(o.by)}</span>` : ""}
+    <div class="sec"><div class="t">Taomlar</div>
+      ${o.items.map(([n, q, p]) => `<div class="row"><span>${esc(n)} × ${q}</span><span>${money(p * q)}</span></div>`).join("")}
+      <div class="row muted"><span>🍽 Taomlar</span><span>${money(o.sub)}</span></div>
+      <div class="row muted"><span>🚚 Yetkazish</span><span>${money(o.dlv)}</span></div>
+      <div class="row"><b>💵 Jami</b><b>${money(o.total)} · ${esc(o.pay)}</b></div></div>
+    <div class="sec"><div class="t">Mijoz</div>
+      <div class="row"><span>👤 ${esc(o.name)}</span><span>${user}</span></div>
+      <div class="row"><span>📱 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></span></div>
+      <div class="row"><span>📍 ${esc(o.addr)}${o.house ? "<br>🏢 " + esc(o.house) : ""}${o.loc ? "<br><span class='muted'>Lokatsiya bor</span>" : ""}</span></div>
+      ${o.note ? `<div class="row"><span>💬 ${esc(o.note)}</span></div>` : ""}
+      <div class="row muted"><span>Jami ${o.cust[0]} ta buyurtma bergan</span><span>${money(o.cust[1])}</span></div></div>
+    <div class="sec"><div class="t">🕓 Kim, qachon</div>${tl}</div>
+    <button class="btn" id="send" style="width:100%;margin-top:16px">${fin ? "📨 Chatga chiqarish" : "🛠 Holatini o'zgartirish (chatda)"}</button>`;
+  document.getElementById("sheet").classList.add("on");
+  document.getElementById("x").onclick = closeOrder;
+  document.getElementById("send").onclick = async e => {
+    const b = e.target; b.disabled = true; b.textContent = "Yuborilmoqda...";
+    const r = await ask({act: "send", oid: o.id}).catch(() => null);
+    if (r && r.ok){ b.textContent = "✅ Chatga yuborildi"; try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {} setTimeout(() => { try { tg.close(); } catch (e) {} }, 700); }
+    else { b.disabled = false; b.textContent = "Yuborib bo'lmadi, qayta bosing"; }
+  };
+}
+function closeOrder(){ document.getElementById("sheet").classList.remove("on"); }
+document.getElementById("sheet").onclick = e => { if (e.target.id === "sheet") closeOrder(); };
+
+let busy = false;
+async function load(){
+  if (busy) return; busy = true;
+  const btn = document.getElementById("refresh"); btn.classList.add("spin");
+  let r = null;
+  try { r = await ask(); } catch (e) { r = null; }
+  btn.classList.remove("spin"); busy = false;
+  if (r && r.ok){ D = r; render(); return; }
+  if (D) return;  // eski ma'lumot qoladi
+  const why = r && r.why;
+  document.getElementById("main").innerHTML = `<div class="center"><div style="font-size:42px">${why === "deny" ? "🔒" : "📡"}</div>
+    <div>${why === "deny" ? "Bu panel faqat rahbar uchun." : why === "old" ? "Panel eskirgan. Botdan qayta oching." : "Bot bilan bog'lanib bo'lmadi. Bot ishlab turganini tekshiring."}</div>
+    ${why === "deny" ? "" : '<button class="btn" onclick="load()">🔄 Qayta urinish</button>'}</div>`;
+}
+document.getElementById("refresh").onclick = () => { haptic(); load(); };
+setInterval(() => { if (!document.hidden && !document.getElementById("sheet").classList.contains("on")) load(); }, 60000);
+load();
+</script>
+</body>
+</html>
